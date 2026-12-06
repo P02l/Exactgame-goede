@@ -1,0 +1,410 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Exact Quest – Wie ben ik?</title>
+<style>
+:root{--bg:#f3f5fb;--cd:#fff;--tx:#1b2333;--mu:#5d6779;--pr:#3b6cf6;--ok:#1f9d55;--no:#d64545;--bd:#dce2ee;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111622;--cd:#1b2233;--tx:#e8ecf5;--mu:#9aa5bb;--pr:#6b93ff;--ok:#3ecf7e;--no:#ff7a7a;--bd:#2c3650;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111622;--cd:#1b2233;--tx:#e8ecf5;--mu:#9aa5bb;--pr:#6b93ff;--ok:#3ecf7e;--no:#ff7a7a;--bd:#2c3650;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:780px;margin:0 auto;padding:14px}
+.cd{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+.mu{color:var(--mu)}.c{text-align:center}.er{color:var(--no)}
+h1,h2,h3{margin:.2em 0}
+input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+button{font:inherit;cursor:pointer}
+.b{background:var(--pr);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:600}
+.b:disabled{opacity:.5;cursor:default}
+.g{background:none;color:var(--tx);border:1px solid var(--bd)}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sp{flex:1}
+.nav{display:flex;gap:6px;overflow-x:auto;margin:10px 0}.nav button{white-space:nowrap}
+.nav .on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.big{font-size:44px;line-height:1}
+.o{display:block;width:100%;text-align:left;background:var(--bg);color:var(--tx);border:2px solid var(--bd);border-radius:10px;padding:12px;margin:8px 0}
+.o.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--bg))}
+.o.no{border-color:var(--no);background:color-mix(in srgb,var(--no) 18%,var(--bg))}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pr)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+.pop{animation:pop .6s}@keyframes pop{0%{transform:scale(.2) rotate(-20deg)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+#t{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:20px;display:none}
+canvas{display:block;width:100%;max-width:820px;margin:0 auto 10px;border-radius:16px;border:3px solid #2b3550;box-shadow:0 10px 30px rgba(10,20,50,.3);background:#222;touch-action:none}
+.dp{display:grid;grid-template-columns:repeat(3,58px);gap:6px;justify-content:center;margin:0 0 12px;user-select:none;-webkit-user-select:none;touch-action:none}.dp button{height:58px;font-size:22px;padding:0}
+@media(pointer:fine){.dp{display:none}}
+.sw{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 12px}.sw button{width:40px;height:40px;border-radius:50%;border:3px solid var(--bd);padding:0;font-size:18px;color:var(--tx)}.sw .on{border-color:var(--pr)}
+.cd{box-shadow:0 6px 18px rgba(20,30,60,.08)}.b{transition:transform .1s,filter .15s}.b:hover{filter:brightness(1.1)}.b:active{transform:scale(.96)}#hv,#pv{border:0;box-shadow:none;border-radius:12px}
+.st3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.st3 h3{margin:0 0 6px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body><div class="w" id="app"></div><div id="t"></div>
+<script>
+const MP_URL = "https://kzbfypnkbdmcsjltmokr.supabase.co";
+const MP_KEY = "sb_publishable_M062Hm7MFJxUKQQnf6ajBg_3H1AcNOE";
+const MP_ROOM = "exactquest-main-room";
+
+const MP_ID =
+  sessionStorage.getItem("exactquest_player_id") || crypto.randomUUID();
+sessionStorage.setItem("exactquest_player_id", MP_ID);
+
+const MP_PLAYERS = new Map();
+let MP_CONNECTED = false;
+let mpClient = null;
+let mpChannel = null;
+let mpMoveTimer = null;
+let mpStatsTimer = null;
+const C=[
+{id:"mi",l:"L",n:"De microscoop",e:"🔬",r:"Microscoop",v:250,q:[
+["Welke vergroting heeft het oculair?","10x","4x","40x","100x"],
+["Wat is de totale vergroting met het oculair (10x) en het rode objectief (4x)?","40x","14x","10x","400x"],
+["Welke vergroting heeft het objectief met het rode ringetje?","4x","10x","40x","100x"],
+["Wanneer gebruik je de grote stelschroef?","Alleen bij 40x vergroting","Alleen bij 400x vergroting","Altijd","Nooit"],
+["Waar dient het diafragma voor?","De hoeveelheid licht regelen","Scherpstellen","Het preparaat vastklemmen","Een objectief kiezen"],
+["Waaruit bestaat een preparaat?","Voorwerpglas, voorwerp en dekglaasje","Oculair en objectief","Lamp en tafel","Alleen een voorwerpglas"]]},
+{id:"li",l:"K",n:"Het menselijk lichaam",e:"🩺",r:"Doktersdiploma",d:"Dokter",p:40,q:[
+["Wat scheidt de borstholte van de buikholte?","Het middenrif","De ribben","De longen","De maag"],
+["Welk orgaan pompt het bloed door je lichaam?","Het hart","De long","De lever","De nier"],
+["Welk orgaan maakt urine?","De nieren","De lever","De maag","De dikke darm"],
+["Welk orgaan breekt giftige stoffen af?","De lever","De nieren","De dunne darm","De maag"],
+["Welk orgaanstelsel zorgt voor alle beweging?","Spierstelsel","Beenderenstelsel","Zenuwstelsel","Verteringsstelsel"],
+["Wat is een weefsel?","Een groep cellen met dezelfde vorm en functie","Een groep organen die samenwerken","Eén enkele cel","Het vel om je lichaam"]]},
+{id:"ce",l:"L",n:"Cellen en de loep",e:"🔍",r:"Loep",v:80,q:[
+["Hoeveel keer vergroot een loep ongeveer?","6 tot 10 keer","40 keer","100 keer","400 keer"],
+["Welk celonderdeel regelt wat er in de cel gebeurt?","De celkern","De celwand","De vacuole","Het celmembraan"],
+["Wat hebben plantaardige cellen wél en dierlijke cellen niet?","Celwand, vacuole en bladgroenkorrels","Een celkern","Een celmembraan","Cytoplasma"],
+["Hoe heet het proces waarmee planten suikers maken?","Fotosynthese","Verbranding","Uitscheiding","Voortplanting"],
+["Welk afvalproduct maken planten waar wij van leven?","Zuurstof","Suiker","Water","Kalk"]]},
+{id:"ve",l:"P",n:"Veiligheid",e:"🥽",r:"Veiligheidsbril",v:60,q:[
+["Wat is veiligheid?","De afwezigheid van gevaar","Veel vrienden hebben","Een regel van school","Een gereedschap"],
+["Hoe heet iemand bij wie je terechtkunt als je je niet veilig voelt?","Vertrouwenspersoon","Concurrent","Inspecteur","Toeschouwer"],
+["Veilig werken met een figuurzaag hoort bij … veiligheid","Fysieke","Sociale","Digitale","Mentale"],
+["Mag je in het laboratorium eten en drinken?","Nee, nooit","Ja, als de docent weg is","Alleen drinken","Alleen snoep"],
+["Wat doe je met lang haar in het lab?","Bij elkaar binden","Los laten hangen","Onder je kleren stoppen","Niets, dat mag"]]},
+{id:"co",l:"K",n:"Identiteit en communicatie",e:"📻",r:"Walkietalkie",v:70,q:[
+["Uiterlijke en innerlijke kenmerken vormen samen je …","Identiteit","Karakter","Relatie","Talent"],
+["Welke relatie heb je met de buschauffeur?","Functioneel","Persoonlijk","Familie","Geen relatie"],
+["Bij communicatie heb je een zender, een boodschap en een …","Ontvanger","Echo","Wekker","Leraar"],
+["Lichaamstaal en gezichtsuitdrukkingen zijn … communicatie","Non-verbale","Verbale","Functionele","Digitale"],
+["Hoe heet een storing in de communicatie?","Ruis","Echo","Medium","Signaal"]]},
+{id:"on",l:"K",n:"Wetenschappelijk onderzoek",e:"📊",r:"Onderzoeksdiploma",d:"Onderzoeker",p:30,q:[
+["Waarmee begin je altijd een onderzoek?","Een onderzoeksvraag","Een conclusie","Een tabel","Een tekening"],
+["Hoe heet onderzoek waarbij je alleen bekijkt, meet en tekent, zonder proefjes?","Beschrijvend onderzoek","Experimenteel onderzoek","Schematisch onderzoek","Technisch onderzoek"],
+["Wat geeft in een diagram aan wat elke kleur of lijn betekent?","De legenda","De titel","De schaal","De kop"],
+["Wat betekent schaal 1:4?","1 cm tekening is 4 cm echt","4 cm tekening is 1 cm echt","De tekening is 4 keer groter dan echt","De tekening is even groot"],
+["Welk diagram is geschikt voor percentages?","Cirkeldiagram","Lijndiagram","Staafdiagram","Tabel"]]},
+{id:"me",l:"P",n:"Metriek stelsel",e:"📏",r:"Meetlat",v:50,q:[
+["Hoe heet iets dat je kunt meten, zoals lengte of massa?","Grootheid","Eenheid","Waarde","Formule"],
+["Welke eenheid hoort bij de grootheid massa?","Kilogram","Meter","Liter","Seconde"],
+["Hoeveel minuten zijn 2 uur?","120","60","200","90"],
+["3,5 m is hoeveel cm?","350 cm","35 cm","3500 cm","0,35 cm"],
+["Hoe bereken je de oppervlakte van een rechthoek?","Lengte × breedte","Lengte + breedte","Lengte × breedte × hoogte","2 × lengte"]]},
+{id:"na",l:"B",n:"De levende natuur",e:"🌿",r:"Biologiediploma",d:"Bioloog",p:30,q:[
+["Hoeveel levensverschijnselen zijn er?","7","4","5","10"],
+["Hoe heet het verlaten van afvalstoffen, zoals plassen en uitademen?","Uitscheiden","Voeden","Waarnemen","Voortplanten"],
+["Welke vier rijken heeft de levende natuur?","Bacteriën, schimmels, planten, dieren","Zoogdieren, vogels, vissen, insecten","Zaadplanten, sporenplanten, algen, mossen","Mensen, dieren, planten, stenen"],
+["Welk rijk bestaat uit eencellige wezens zonder celkern?","Bacteriën","Schimmels","Planten","Dieren"],
+["In welke drie afdelingen delen we planten in?","Zaadplanten, sporenplanten en algen","Bomen, struiken en bloemen","Varens, mossen en bomen","Wortels, stengels en bladeren"],
+["In hoeveel afdelingen delen we het dierenrijk in?","8","4","6","12"]]},
+{id:"ma",l:"L",n:"Materialen en fasen",e:"⚗️",r:"Scheikundediploma",d:"Scheikundige",p:35,q:[
+["Waarvan wordt glas gemaakt?","Zand, kalk en soda","Aardolie","Hout","Ijzererts"],
+["Hoe heet de overgang van vast naar vloeibaar?","Smelten","Stollen","Verdampen","Condenseren"],
+["Hoe heet een mengsel van metalen?","Legering","Oplossing","Emulsie","Suspensie"],
+["Water en olie vormen samen een …","Emulsie","Oplossing","Legering","Suspensie"],
+["Messing is een legering van …","Koper en zink","Koper en tin","IJzer en chroom","Goud en zilver"],
+["Welk metaal is een edelmetaal?","Goud","IJzer","Koper","Zink"]]}];
+const KEY="exactquest_v1",SK=["#f8d5b5","#e8b98f","#c68a5e","#8d5a3b","#5c3a24"],HR=["#2b1d14","#6b4226","#d9a441","#c8451f","#8a8a8a","#3b6cf6"],SH=["#3b6cf6","#e04b4b","#2fa866","#f2b01e","#8c5cd6","#222222"],AC=["","🕶️","🎓","🧢","🥽"];
+const M=["####################","#LLLLL#PPPPPP#KKKKK#","#LLLLL#PPPPPP#KKKKK#","#LLLLL#PPPPPP#KKKKK#","##LL####PP#####KK###","#..................#","#..................#","#####C####.........#","#CCCCCCCCC#........#","#CCCCCCCCC#........#","#CCCCCCCCC#........#","#############...####","BBBBBBBBBBBBBBBBBBBB","BBBBBBBBBBBBBBBBBBBB","BBBBBBBBBBBBBBBBBBBB"];
+const PL={L:"Laboratorium",P:"Praktijklokaal",K:"Klaslokaal",C:"Kantine",B:"Bos buiten",".":"Gang"},PE={L:"🔬",P:"🛠️",K:"📚",C:"🍽️",B:"🌲",".":"🏫"},FC={L:"#cdeee8",P:"#f0e2c8",K:"#e6dcf5",C:"#ffe0c2",B:"#8fcf7a",".":"#d5dbe8","#":"#4a5568"};
+const LB=[["🔬","Laboratorium",112,8],["🛠️","Praktijklokaal",320,8],["📚","Klaslokaal",528,8],["🍽️","Kantine",96,232],["🌲","Bos buiten",230,362]];
+const KM={ArrowUp:"u",w:"u",ArrowDown:"d",s:"d",ArrowLeft:"l",a:"l",ArrowRight:"r",d:"r"};
+let DB={},U="",S=null,Q=null,P={x:304,y:176},K={},run=0,raf=0,place="",BG,VG,BN,PW=0,F=1,NP=[],SB=null,DBS=null,LBD={};
+try{DB=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const app=document.getElementById("app"),$=id=>document.getElementById(id);
+const sh=a=>{a=a.slice();for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const eur=n=>"€"+n;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
+function toast(t){const e=$("t");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2200)}
+function stop(){run=0;cancelAnimationFrame(raf)}
+function drawAv(g,x,y,s,a,w,f){w=w||0;f=f||0;const l=Math.sin(w)*3.2*s;
+g.fillStyle="rgba(0,0,0,.22)";g.beginPath();g.ellipse(x,y,8*s,3*s,0,0,7);g.fill();
+g.lineCap="round";g.strokeStyle="#2b3550";g.lineWidth=3.6*s;g.beginPath();g.moveTo(x-2.6*s,y-10*s);g.lineTo(x-2.6*s+l,y-1.5*s);g.moveTo(x+2.6*s,y-10*s);g.lineTo(x+2.6*s-l,y-1.5*s);g.stroke();
+g.strokeStyle=SK[a.s];g.lineWidth=3*s;g.beginPath();g.moveTo(x-6.5*s,y-19*s);g.lineTo(x-7*s-l*.7,y-11.5*s);g.moveTo(x+6.5*s,y-19*s);g.lineTo(x+7*s+l*.7,y-11.5*s);g.stroke();
+g.fillStyle=SH[a.t];g.beginPath();g.roundRect(x-6*s,y-22*s,12*s,13*s,3.5*s);g.fill();
+g.fillStyle=SK[a.s];g.beginPath();g.arc(x,y-28*s,6.8*s,0,7);g.fill();
+g.fillStyle=HR[a.h];g.beginPath();g.arc(x,y-29*s,7*s,Math.PI*1.02,Math.PI*1.98);g.fill();
+g.fillStyle="#1d2433";g.fillRect(x-3.6*s+f*1.4*s,y-28*s,2*s,2.4*s);g.fillRect(x+1.6*s+f*1.4*s,y-28*s,2*s,2.4*s);
+if(a.x){g.font=12*s+"px serif";g.textAlign="center";g.fillText(AC[a.x],x,y+(a.x==1?-25:-34)*s)}}
+function login(){stop();app.innerHTML=`<div class="cd c"><div class="big">🏫</div><h1>Exact Quest</h1><p class="mu">Loop door de school, beantwoord vragen over <b>Wie ben ik?</b>, verdien spullen en diploma’s en verkoop ze in de kantine!</p><input id="n" placeholder="Gebruikersnaam" maxlength="20" autocomplete="username"><input id="p" type="password" placeholder="Pincode (4 cijfers)" maxlength="4" inputmode="numeric" onkeydown="if(event.key=='Enter')go()"><button class="b" onclick="go()">Inloggen of account maken</button><p id="e" class="er"></p><p class="mu">Nieuw? Kies een naam en pincode, dan wordt je account meteen gemaakt. Gebruik nooit een echt wachtwoord.</p></div>`}
+function go(){const n=$("n").value.trim(),p=$("p").value,k=n.toLowerCase(),e=$("e");
+if(!n)return e.textContent="Vul een gebruikersnaam in.";
+if(!/^\d{4}$/.test(p))return e.textContent="De pincode bestaat uit 4 cijfers.";
+if(DB[k]){if(DB[k].p!==p)return e.textContent="Verkeerde pincode."}
+else DB[k]={name:n,p,s:{m:0,inv:{},dip:[],ok:0,tot:0,earn:0}};
+U=k;S=DB[k].s;save();push();S.a?map():creator()}
+function creator(){const a=S.a||(S.a={s:1,h:0,t:0,x:0});
+const sw=(k,arr,f)=>`<div class="sw">${arr.map((v,i)=>`<button class="${a[k]==i?"on":""}" style="background:${f?"var(--bg)":v}" onclick="S.a.${k}=${i};creator()">${f?v||"✖":""}</button>`).join("")}</div>`;
+app.innerHTML=`<div class="cd c"><h2>Maak je avatar</h2><canvas id="pv" width="120" height="150" style="width:120px;height:150px;margin:10px auto;background:#d5dbe8"></canvas><p class="mu">Huid</p>${sw("s",SK)}<p class="mu">Haar</p>${sw("h",HR)}<p class="mu">Shirt</p>${sw("t",SH)}<p class="mu">Accessoire</p>${sw("x",AC,1)}<button class="b" onclick="save();map()">Naar school!</button></div>`;
+drawAv($("pv").getContext("2d"),60,130,2.8,a)}
+const tit=()=>C.filter(c=>S.dip.includes(c.id)).map(c=>c.d).join(", ")||"Leerling";
+function hd(){const n=Object.values(S.inv).reduce((a,b)=>a+b,0);$("hd").innerHTML=`<canvas id="hv" width="40" height="50" style="width:40px;height:50px;margin:0;background:none"></canvas><div><b>${esc(DB[U].name)}</b><div class="mu">${tit()} · 🎒 ${n} <b id="bs"></b></div></div><span class="sp"></span><b style="font-size:20px">${eur(S.m)}</b><button class="b g" onclick="creator()">👤</button><button class="b g" onclick="out()">Uit</button>`;drawAv($("hv").getContext("2d"),20,46,1,S.a);st()}
+function map(){Q=null;app.innerHTML=`<div class="cd top" id="hd"></div><canvas id="cv" width="1280" height="960"></canvas><div class="dp"><span></span><button class="b g" data-k="u">▲</button><span></span><button class="b g" data-k="l">◀</button><span></span><button class="b g" data-k="r">▶</button><span></span><button class="b g" data-k="d">▼</button><span></span></div><div class="cd" id="pn"></div><div class="cd" id="st"></div>`;hd();if(!BG)mk();place="";run=1;cancelAnimationFrame(raf);step()}
+const wall=(x,y)=>{x=Math.floor(x);y=Math.floor(y);const c=M[y>>5]&&M[y>>5][x>>5];return !c||c=="#"};
+const RR=(g,x,y,w,h,c,r)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r||0);g.fill()};
+const rnd=n=>{const s=Math.sin(n)*1e4;return s-Math.floor(s)};
+const OB=[[40,36,144,22,"b"],[150,72,36,40,"b"],[232,36,176,22,"w"],[232,76,36,36,"w"],[372,72,36,40,"w"],[456,72,44,18,"d"],[556,72,44,18,"d"],[456,98,44,18,"d"],[556,98,44,18,"d"],[44,262,52,30,"t"],[44,312,52,30,"t"],[124,312,52,30,"t"],[196,260,116,26,"c"],[428,424,88,34,"o"]];
+const TR=[[28,430],[80,462],[150,436],[236,466],[306,432],[548,436],[596,466],[522,468],[612,420]];
+const NA=[{s:0,h:2,t:1,x:0},{s:2,h:0,t:3,x:3},{s:3,h:5,t:4,x:0},{s:1,h:1,t:2,x:1},{s:4,h:3,t:5,x:2}];
+const NZ=[[44,170,596,214],[44,170,596,214],[366,240,594,336],[40,394,600,410],[100,292,305,308]];
+const hit=(x,y)=>OB.some(o=>x>o[0]&&x<o[0]+o[2]&&y>o[1]&&y<o[1]+o[3])||TR.some(r=>x>r[0]-6&&x<r[0]+6&&y>r[1]-10&&y<r[1]);
+const free=(x,y)=>![[-6,-2],[6,-2],[-6,8],[6,8]].some(c=>wall(x+c[0],y+c[1])||hit(x+c[0],y+c[1]));
+function mk(){BG=document.createElement("canvas");BG.width=1280;BG.height=960;const g=BG.getContext("2d");g.scale(2,2);g.textAlign="center";
+const col={L:["#d9f2ef","#c9e9e5"],P:["#e6cfa6","#dcc194"],K:["#e4def5","#d9d1ef"],C:["#ffe9d1","#ffdcb8"],".":["#e3e8f1","#d6deeb"],B:["#86c96b","#7bc062"]};
+for(let y=0;y<15;y++)for(let x=0;x<20;x++){const c=M[y][x],px=x*32,py=y*32;
+if(c=="#"){g.fillStyle="#3b465c";g.fillRect(px,py,32,32);if(M[y+1]&&M[y+1][x]!="#"){g.fillStyle="#5a6781";g.fillRect(px,py+14,32,18);g.fillStyle="#7d8aa5";g.fillRect(px,py+14,32,2)}continue}
+g.fillStyle=col[c][(x+y)&1];g.fillRect(px,py,32,32);
+if(c=="P"){g.fillStyle="rgba(120,80,30,.16)";for(let i=1;i<4;i++)g.fillRect(px,py+i*8,32,1)}
+if(c=="B"){for(let i=0;i<4;i++){g.fillStyle="#6bb257";g.fillRect(px+rnd(x*9+y*5+i)*28,py+rnd(x*3+y*11+i)*28,2,4)}if(rnd(x*31+y*17)>.78){g.fillStyle=["#fff","#ffd23f","#ff7aa2"][x%3];g.beginPath();g.arc(px+rnd(x+y*7)*28+2,py+rnd(x*5+y)*28+2,2,0,7);g.fill()}}
+if(M[y-1]&&M[y-1][x]=="#"){g.fillStyle="rgba(0,0,0,.15)";g.fillRect(px,py,32,8)}}
+g.fillStyle="#dcc28f";g.beginPath();g.ellipse(456,392,46,26,0,0,7);g.fill();
+g.fillStyle="#9a8a6a";g.beginPath();g.ellipse(472,441,52,23,0,0,7);g.fill();g.fillStyle="#4aa3d8";g.beginPath();g.ellipse(472,441,48,20,0,0,7);g.fill();g.fillStyle="#6cc0ea";g.beginPath();g.ellipse(466,438,30,11,0,0,7);g.fill();
+const em=(t,x,y,z)=>{g.font=z+"px serif";g.fillText(t,x,y)};
+for(const o of OB){const k=o[4];if(k=="o")continue;const c={b:["#aab6c6","#eaf0f7","#7d8aa0"],w:["#a8743f","#d1a46b","#7a512a"],d:["#b98550","#d9ab76","#8a5d33"],t:["#a8743f","#d1a46b","#7a512a"],c:["#7a4e32","#f0d6ad","#5b3922"]}[k];
+if(k=="t")[[o[0]-7,o[1]+o[3]/2],[o[0]+o[2]+7,o[1]+o[3]/2]].forEach(q=>{g.fillStyle="#d6663a";g.beginPath();g.arc(q[0],q[1],6,0,7);g.fill()});
+g.fillStyle="rgba(0,0,0,.18)";g.fillRect(o[0]+2,o[1]+o[3]-2,o[2],5);
+RR(g,o[0],o[1],o[2],o[3],c[0],5);RR(g,o[0]+2,o[1]+2,o[2]-4,o[3]-7,c[1],4);RR(g,o[0],o[1]+o[3]-5,o[2],5,c[2],3)}
+em("🧪",62,52,16);em("⚗️",100,52,16);em("🔬",138,52,16);em("🧫",168,100,14);em("🪚",262,52,16);em("🔧",318,52,16);em("🔨",366,52,16);em("⚙️",390,98,16);em("🪵",250,98,16);em("🍲",225,282,16);em("🥪",262,282,16);em("🥤",298,282,16);
+em("🪴",50,206,24);em("🪴",590,206,24);em("🪴",376,338,22);em("🪴",590,338,22);
+RR(g,460,33,140,22,"#8a8fa0",4);RR(g,462,35,136,18,"#fff",3);g.fillStyle="#3b6cf6";g.fillRect(470,40,50,2);g.fillStyle="#e04b4b";g.fillRect(470,46,84,2);
+for(const l of LB){RR(g,l[2]-50,l[3],100,18,"rgba(15,23,42,.88)",9);g.fillStyle="#fff";g.font="bold 11px system-ui,sans-serif";g.fillText(l[0]+" "+l[1],l[2],l[3]+13)}
+VG=document.createElement("canvas");VG.width=640;VG.height=480;const v=VG.getContext("2d"),r=v.createRadialGradient(320,240,170,320,240,430);r.addColorStop(0,"rgba(0,0,0,0)");r.addColorStop(1,"rgba(10,15,40,.38)");v.fillStyle=r;v.fillRect(0,0,640,480);
+NP=NZ.map((z,i)=>({a:NA[i],z,x:z[0]+Math.random()*(z[2]-z[0]),y:z[1]+Math.random()*(z[3]-z[1]),tx:0,ty:0,p:0,w:0,f:1,m:0}))}
+function tree(g,x,y,t){const s=Math.sin(t*1.3+x)*1.6;g.fillStyle="rgba(0,0,0,.2)";g.beginPath();g.ellipse(x,y+1,15,5,0,0,7);g.fill();RR(g,x-3,y-15,6,15,"#6b4a2b",2);[[0,-30,15,"#2f8f4a"],[-10,-21,11,"#3aa557"],[10,-21,11,"#3aa557"],[-3,-35,7,"#5bc572"]].forEach(c=>{g.fillStyle=c[3];g.beginPath();g.arc(x+c[0]+s,y+c[1],c[2],0,7);g.fill()})}
+function step(){if(!run)return;const t=performance.now()/1e3;
+let dx=(K.r?1:0)-(K.l?1:0),dy=(K.d?1:0)-(K.u?1:0);const mv=dx||dy;if(dx&&dy){dx*=.7;dy*=.7}
+if(dx)F=dx>0?1:-1;if(mv)PW+=.3;
+const sp=SB&&SB.u>Date.now()?3*SB.m:3;if(free(P.x+dx*sp,P.y))P.x+=dx*sp;if(free(P.x,P.y+dy*sp))P.y+=dy*sp;
+const g=$("cv").getContext("2d");g.setTransform(2,0,0,2,0,0);g.drawImage(BG,0,0,640,480);
+for(let i=0;i<3;i++){const p=(t*.4+i/3)%1;g.strokeStyle="rgba(255,255,255,"+.6*(1-p)+")";g.beginPath();g.ellipse(472,441,8+p*36,3+p*14,0,0,7);g.stroke()}
+g.fillStyle="rgba(15,50,20,.09)";for(let i=0;i<3;i++){g.beginPath();g.ellipse((t*9+i*250)%860-110,400+i*28,90,22,0,0,7);g.fill()}
+g.fillStyle="#ffcf3f";g.strokeStyle="#7a5a00";g.lineWidth=1;for(const a of[[96,178,-1],[288,178,-1],[512,178,-1],[176,214,1],[456,336,1]]){const y=a[1]+Math.sin(t*4)*3;g.beginPath();g.moveTo(a[0]-7,y);g.lineTo(a[0]+7,y);g.lineTo(a[0],y+a[2]*9);g.closePath();g.fill();g.stroke()}
+const E=[];TR.forEach(r=>E.push({y:r[1],f:()=>tree(g,r[0],r[1],t)}));
+NP.forEach(n=>{if(n.p>0){n.p--;n.m=0}else{const d=Math.hypot(n.tx-n.x,n.ty-n.y);if(!n.tx||d<2){n.tx=n.z[0]+Math.random()*(n.z[2]-n.z[0]);n.ty=n.z[1]+Math.random()*(n.z[3]-n.z[1]);n.p=40+Math.random()*120|0}else{n.x+=(n.tx-n.x)/d*.7;n.y+=(n.ty-n.y)/d*.7;n.f=n.tx>n.x?1:-1;n.w+=.25;n.m=1}}E.push({y:n.y+8,f:()=>drawAv(g,n.x,n.y+8,.85,n.a,n.m?n.w:0,n.f)})});
+E.push({y:P.y+8,f:()=>{if(SB&&SB.u>Date.now()){g.fillStyle="rgba(255,190,60,"+(.3+.15*Math.sin(t*10))+")";g.beginPath();g.ellipse(P.x,P.y+8,15,6,0,0,7);g.fill()}drawAv(g,P.x,P.y+8,.85,S.a,mv?PW:0,F);const nm=DB[U].name;g.font="bold 10px system-ui,sans-serif";const w=g.measureText(nm).width+10;RR(g,P.x-w/2,P.y-45,w,13,"rgba(15,23,42,.8)",6);g.fillStyle="#fff";g.textAlign="center";g.fillText(nm,P.x,P.y-35)}});
+E.sort((a,b)=>a.y-b.y).forEach(e=>e.f());mpDrawPlayers(g);
+for(let i=0;i<3;i++)for(let j=0;j<4;j++){const p=(t*.5+j/4+i*.13)%1;g.fillStyle="rgba(110,230,200,"+.9*(1-p)+")";g.beginPath();g.arc(62+i*38+Math.sin(t*3+j*2)*3,48-p*24,1.2+p,0,7);g.fill()}
+for(let j=0;j<4;j++){const p=(t*.45+j/4)%1;g.fillStyle="rgba(255,255,255,"+.55*(1-p)+")";g.beginPath();g.arc(225+Math.sin(t*2+j*2)*4,274-p*24,3+p*4,0,7);g.fill()}
+if(Math.sin(t*8)>.3){g.fillStyle="#ffd23f";for(let i=0;i<3;i++)g.fillRect(390+Math.sin(t*20+i*3)*8,70+Math.cos(t*17+i)*6,1.5,1.5)}
+for(let i=0;i<3;i++){const x=110+i*190+Math.sin(t*.7+i*2)*60,y=420+Math.cos(t*.9+i)*18,f=Math.abs(Math.sin(t*14+i))*4+1;g.fillStyle=["#ff7aa2","#ffd23f","#7ab8ff"][i];[-2,2].forEach(o=>{g.beginPath();g.ellipse(x+o,y,f,3,0,0,7);g.fill()})}
+g.fillStyle="#e8a33d";for(let i=0;i<5;i++){g.beginPath();g.ellipse((i*140+t*16)%640,392+(t*22+i*37)%80,3,1.6,t+i,0,7);g.fill()}
+g.drawImage(VG,0,0,640,480);
+const pl=M[P.y>>5][P.x>>5];if(pl!=place){place=pl;BN={t,s:PE[pl]+" "+PL[pl]};panel()}
+if(BN){const a=t-BN.t;if(a<2.6){g.globalAlpha=Math.min(1,a*4,(2.6-a)*2);RR(g,210,10,220,26,"rgba(15,23,42,.88)",13);g.fillStyle="#fff";g.font="bold 14px system-ui,sans-serif";g.textAlign="center";g.fillText(BN.s,320,28);g.globalAlpha=1}}
+raf=requestAnimationFrame(step)}
+function panel(){const c=place;let h=`<h3>${PE[c]} ${PL[c]}</h3>`;
+if(c=="C"){const l=C.filter(x=>!x.d&&S.inv[x.id]);h+="<b>💶 Verkopen</b>";h+=l.length?l.map(x=>`<div class="row"><span class="big" style="font-size:28px">${x.e}</span><div class="sp"><b>${x.r}</b> × ${S.inv[x.id]}<div class="mu">${eur(x.v)} per stuk</div></div><button class="b" onclick="sell('${x.id}')">Verkoop</button></div>`).join("")+`<p><button class="b" onclick="sell()">Verkoop alles</button></p>`:`<p class="mu">Je hebt niets te verkopen. Win spullen in de lokalen en het bos!</p>`}
+else{const l=C.filter(x=>x.l==c);h+=l.length?l.map(x=>`<div class="row"><span class="big" style="font-size:28px">${x.e}</span><div class="sp"><b>${x.n}</b><div class="mu">${x.q.length} vragen · beloning: ${x.r}${x.d?(S.dip.includes(x.id)?" ✅":""):" ("+eur(x.v)+")"}</div></div><button class="b" onclick="start('${x.id}')">Start</button></div>`).join(""):`<p class="mu">Loop een lokaal, de kantine of het bos in. Beantwoord alle vragen foutloos voor een beloning!</p>`}
+if(c=="C")h+=shop();$("pn").innerHTML=h}
+const FD=[["hk","🥪","Broodje hete kip",15,60,1.6],["bg","🥗","Broodje gezond",12,45,1.4],["bk","🧀","Broodje kaas",10,30,1.3],["cm","🥛","Chocomel",6,30,1.3],["ap","🍎","Appel",4,15,1.25],["wa","💧","Water",2,10,1.15]];
+const shop=()=>`<hr style="border:0;border-top:1px solid var(--bd);margin:12px 0"><b>🍽️ Eten kopen</b>${FD.map(f=>`<div class="row"><span class="big" style="font-size:28px">${f[1]}</span><div class="sp"><b>${f[2]}</b><div class="mu">⚡ ${f[4]} s sneller lopen (×${f[5]})</div></div><button class="b" ${S.m<f[3]?"disabled":""} onclick="eat('${f[0]}')">${eur(f[3])}</button></div>`).join("")}`;
+function eat(id){const f=FD.find(x=>x[0]==id);if(S.m<f[3])return toast("Te weinig geld!");S.m-=f[3];S.spent=(S.spent||0)+f[3];S.eat=S.eat||{};S.eat[id]=(S.eat[id]||0)+1;SB={u:Math.max(Date.now(),SB?SB.u:0)+f[4]*1000,m:f[5]};save();toast("Smakelijk! "+f[2]+" ⚡");hd();panel()}
+function st(){const e=$("st");if(!e)return;const n=C.filter(c=>!c.d&&S.inv[c.id]),tv=n.reduce((a,c)=>a+c.v*S.inv[c.id],0),ea=Object.keys(S.eat||{}).map(k=>FD.find(x=>x[0]==k)[1]+" "+S.eat[k]+"×").join(" ");
+e.innerHTML=`<div class="st3"><div><h3>💰 Budget</h3><div style="font-size:30px;font-weight:700">${eur(S.m)}</div><div class="mu">Totaal verdiend: ${eur(S.earn)}<br>Uitgegeven: ${eur(S.spent||0)}</div></div><div><h3>🎒 Rugzak</h3>${n.length?n.map(c=>`<div>${c.e} ${c.r} × ${S.inv[c.id]}</div>`).join("")+`<div class="mu">Waarde: ${eur(tv)}</div>`:`<div class="mu">Leeg</div>`}${S.dip.length?`<div>🎓 ${tit()}</div>`:""}${ea?`<div>🍽️ ${ea}</div>`:""}</div><div><h3>🏆 Ranglijst</h3><div id="lb"></div></div></div>`;lbr()}
+const hid=k=>"u"+[...k].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36);
+function mpSend(event, payload) {
+  if (!mpChannel || !MP_CONNECTED) return;
+
+  mpChannel.send({
+    type: "broadcast",
+    event,
+    payload
+  }).catch(error => console.warn("Multiplayer send failed:", error));
+}
+
+function mpSendMove() {
+  if (!U || !S || !run) return;
+
+  mpSend("move", {
+    id: MP_ID,
+    name: DB[U].name,
+    x: P.x,
+    y: P.y,
+    avatar: S.a
+  });
+}
+
+function mpSendStats() {
+  if (!U || !S) return;
+
+  // Do not send the local PIN.
+  mpSend("stats", {
+    id: MP_ID,
+    name: DB[U].name,
+    earn: Number(S.earn) || 0,
+    diplomas: Array.isArray(S.dip) ? S.dip.length : 0
+  });
+}
+
+// Replaces the old push() function.
+function push() {
+  mpSendStats();
+}
+
+// Replaces the old conn() function.
+async function conn() {
+  if (!window.supabase || !MP_KEY || MP_KEY.includes("PASTE_")) {
+    console.warn("Supabase publishable key is missing.");
+    return;
+  }
+
+  try {
+    mpClient = window.supabase.createClient(MP_URL, MP_KEY);
+    mpChannel = mpClient.channel(MP_ROOM, {
+      config: { broadcast: { self: false } }
+    });
+
+    mpChannel
+      .on("broadcast", { event: "move" }, ({ payload }) => {
+        if (!payload || payload.id === MP_ID) return;
+
+        const x = Number(payload.x);
+        const y = Number(payload.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+
+        const rawAvatar = payload.avatar || {};
+        const avatar = {
+          s: Math.max(0, Math.min(SK.length - 1, Number(rawAvatar.s) || 0)),
+          h: Math.max(0, Math.min(HR.length - 1, Number(rawAvatar.h) || 0)),
+          t: Math.max(0, Math.min(SH.length - 1, Number(rawAvatar.t) || 0)),
+          x: Math.max(0, Math.min(AC.length - 1, Number(rawAvatar.x) || 0))
+        };
+
+        MP_PLAYERS.set(payload.id, {
+          id: payload.id,
+          name: String(payload.name || "Speler").slice(0, 20),
+          x: Math.max(0, Math.min(640, x)),
+          y: Math.max(0, Math.min(480, y)),
+          avatar,
+          seenAt: Date.now()
+        });
+      })
+      .on("broadcast", { event: "stats" }, ({ payload }) => {
+        if (!payload || payload.id === MP_ID || !payload.name) return;
+
+        LBD[payload.id] = {
+          name: String(payload.name).slice(0, 20),
+          earn: Number(payload.earn) || 0,
+          d: Number(payload.diplomas) || 0,
+          seenAt: Date.now()
+        };
+
+        lbr();
+      })
+      .on("broadcast", { event: "hello" }, () => {
+        // Let a newly connected player see our current leaderboard stats.
+        mpSendStats();
+      })
+      .subscribe(state => {
+        if (state !== "SUBSCRIBED") {
+          MP_CONNECTED = false;
+          return;
+        }
+
+        MP_CONNECTED = true;
+        mpSend("hello", { id: MP_ID });
+
+        clearInterval(mpMoveTimer);
+        clearInterval(mpStatsTimer);
+        mpMoveTimer = setInterval(mpSendMove, 150);
+        mpStatsTimer = setInterval(mpSendStats, 5000);
+
+        mpSendMove();
+        mpSendStats();
+        console.info("Connected to multiplayer room:", MP_ROOM);
+      });
+  } catch (error) {
+    console.error("Could not connect to Supabase:", error);
+  }
+}
+
+function mpDrawPlayers(g) {
+  const now = Date.now();
+
+  for (const [id, player] of MP_PLAYERS) {
+    if (now - player.seenAt > 6000) {
+      MP_PLAYERS.delete(id);
+      continue;
+    }
+
+    drawAv(g, player.x, player.y + 8, 0.85, player.avatar, 0, 1);
+
+    const name = player.name;
+    g.font = "bold 10px system-ui,sans-serif";
+    g.textAlign = "center";
+    const width = g.measureText(name).width + 10;
+
+    RR(g, player.x - width / 2, player.y - 45, width, 13,
+      "rgba(15,23,42,.8)", 6);
+    g.fillStyle = "#fff";
+    g.fillText(name, player.x, player.y - 35);
+  }
+}
+
+// Replaces the old lbr() function.
+function lbr() {
+  const element = $("lb");
+  if (!element || !S || !U) return;
+
+  const now = Date.now();
+  const rows = Object.entries(LBD)
+    .filter(([, player]) => now - (player.seenAt || 0) < 15000)
+    .map(([id, player]) => ({
+      id,
+      name: player.name,
+      earn: Number(player.earn) || 0,
+      diplomas: Number(player.d) || 0
+    }));
+
+  rows.push({
+    id: MP_ID,
+    name: DB[U].name,
+    earn: Number(S.earn) || 0,
+    diplomas: Array.isArray(S.dip) ? S.dip.length : 0
+  });
+
+  rows.sort((a, b) => b.earn - a.earn);
+
+  const top = rows.slice(0, 5);
+  const myIndex = rows.findIndex(player => player.id === MP_ID);
+  if (myIndex > 4) top.push(rows[myIndex]);
+
+  element.innerHTML = top.map(player => {
+    const rank = rows.indexOf(player);
+    const medal = ["🥇", "🥈", "🥉"][rank] || `${rank + 1}.`;
+
+    return `<div class="row" style="padding:4px 0;${player.id === MP_ID ? "font-weight:700" : ""}">
+      <span>${medal}</span>
+      <span class="sp">${esc(player.name)}${player.diplomas ? ` 🎓${player.diplomas}` : ""}</span>
+      <span>${eur(player.earn)}</span>
+    </div>`;
+  }).join("") +
+  `<div class="mu" style="font-size:12px">${
+    MP_CONNECTED ? "🌐 Spelers in deze kamer" : "Verbinden met multiplayer…"
+  }</div>`;
+}
+function sell(id){let t=0;for(const c of C)if(!c.d&&S.inv[c.id]&&(!id||c.id==id)){const k=id?1:S.inv[c.id];t+=c.v*k;S.inv[c.id]-=k}S.m+=t;S.earn+=t;save();push();toast("+"+eur(t));hd();panel()}
+function start(id){stop();const c=C.find(x=>x.id==id);Q={c,i:0,ok:0,sel:null,l:sh(c.q).map(q=>({t:q[0],a:q[1],o:sh(q.slice(1))}))};qv()}
+function qv(){const q=Q.l[Q.i],n=Q.l.length;
+app.innerHTML=`<div class="cd"><div class="top"><b>${Q.c.e} ${Q.c.n}</b><span class="sp"></span><span class="mu">Vraag ${Q.i+1}/${n}</span></div><div class="bar"><i style="width:${Q.i/n*100}%"></i></div><h2 style="margin-top:16px">${q.t}</h2>${q.o.map((o,i)=>`<button class="o ${Q.sel==null?"":o==q.a?"ok":i==Q.sel?"no":""}" onclick="ans(${i})">${o}</button>`).join("")}${Q.sel==null?"":`<p>${q.o[Q.sel]==q.a?"✅ Goed!":"❌ Het goede antwoord is: <b>"+q.a+"</b>"}</p><button class="b" onclick="nx()">${Q.i+1<n?"Volgende":"Klaar"}</button>`}<p><button class="b g" onclick="map()">Terug naar de school</button></p></div>`}
+function ans(i){if(Q.sel!=null)return;const q=Q.l[Q.i];Q.sel=i;S.tot++;if(q.o[i]==q.a){S.ok++;Q.ok++}save();qv()}
+function nx(){Q.sel=null;Q.i++;Q.i<Q.l.length?qv():fin()}
+function fin(){const c=Q.c,n=Q.l.length,p=Q.ok==n;let h;
+if(p){if(c.d){if(S.dip.includes(c.id)){S.m+=25;S.earn+=25;h="Je kreeg €25 bonus voor het oefenen."}else{S.dip.push(c.id);S.m+=100;S.earn+=100;h=`Je hebt het <b>${c.r}</b> en bent nu <b>${c.d}</b>! Bonus: €100.`}}else{S.inv[c.id]=(S.inv[c.id]||0)+1;h=`<b>${c.r}</b> zit in je rugzak. Verkoop hem in de kantine voor ${eur(c.v)}!`}save();push()}
+app.innerHTML=`<div class="cd c">${p?`<div class="big pop">${c.e}</div><h1>Foutloos! 🎉</h1><p>${h}</p>`:`<div class="big">🤔</div><h1>${Q.ok}/${n} goed</h1><p>Je hebt alle vragen goed nodig voor de beloning (${c.r}). Probeer het nog eens!</p>`}<button class="b" onclick="start('${c.id}')">Opnieuw</button> <button class="b g" onclick="map()">Terug naar de school</button></div>`}
+function out(){SB=null;S=null;U="";login()}
+document.addEventListener("pointerdown",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)K[k]=1});
+document.addEventListener("pointerup",()=>K={});document.addEventListener("pointercancel",()=>K={});
+addEventListener("keydown",e=>{const k=KM[e.key];if(k&&run){K[k]=1;e.preventDefault()}});
+addEventListener("keyup",e=>{const k=KM[e.key];if(k)K[k]=0});
+setInterval(()=>{const e=$("bs");if(e)e.textContent=SB&&SB.u>Date.now()?"⚡ "+Math.ceil((SB.u-Date.now())/1000)+"s":""},500);
+conn();login();
+</script></body></html>
