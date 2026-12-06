@@ -278,7 +278,20 @@ async function conn() {
           x: Math.max(0, Math.min(AC.length - 1, Number(rawAvatar.x) || 0))
         };
 
-        MP_PLAYERS.set(payload.id, {
+        const oldPlayer = MP_PLAYERS.get(payload.id);
+const targetX = Math.max(0, Math.min(640, x));
+const targetY = Math.max(0, Math.min(480, y));
+
+MP_PLAYERS.set(payload.id, {
+  id: payload.id,
+  name: String(payload.name || "Speler").slice(0, 20),
+  x: oldPlayer ? oldPlayer.x : targetX,
+  y: oldPlayer ? oldPlayer.y : targetY,
+  targetX,
+  targetY,
+  avatar,
+  seenAt: Date.now()
+});
           id: payload.id,
           name: String(payload.name || "Speler").slice(0, 20),
           x: Math.max(0, Math.min(640, x)),
@@ -335,7 +348,10 @@ function mpDrawPlayers(g) {
       continue;
     }
 
-    drawAv(g, player.x, player.y + 8, 0.85, player.avatar, 0, 1);
+    player.x += (player.targetX - player.x) * 0.25;
+player.y += (player.targetY - player.y) * 0.25;
+
+drawAv(g, player.x, player.y + 8, 0.85, player.avatar, 0, 1);
 
     const name = player.name;
     g.font = "bold 10px system-ui,sans-serif";
